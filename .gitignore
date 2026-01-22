@@ -1,0 +1,108 @@
+# ============================================
+# VIRTUAL ENVIRONMENT
+# ============================================
+# These folders contain your installed packages
+# They're huge (100-500MB) and can be recreated from requirements.txt
+venv/
+env/
+ENV/
+.venv/
+
+# ============================================
+# PYTHON COMPILED FILES
+# ============================================
+# Python creates these automatically when you run code
+# They're just cached versions for speed
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+
+# ============================================
+# JUPYTER NOTEBOOK
+# ============================================
+# Jupyter auto-saves checkpoints here
+# You don't need these in version control
+.ipynb_checkpoints
+*/.ipynb_checkpoints/*
+*.ipynb_checkpoints
+
+# ============================================
+# ENVIRONMENT VARIABLES & SECRETS
+# ============================================
+# NEVER commit secrets, API keys, passwords!
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+
+# ============================================
+# IDE / EDITOR FILES
+# ============================================
+# VSCode settings
+.vscode/
+# PyCharm settings
+.idea/
+# Vim swap files
+*.swp
+*.swo
+*~
+
+# ============================================
+# OPERATING SYSTEM FILES
+# ============================================
+# macOS creates this in every folder
+.DS_Store
+# Windows thumbnail cache
+Thumbs.db
+# Linux
+.directory
+
+# ============================================
+# DATA FILES (Adjust based on your needs)
+# ============================================
+# Option 1: Ignore ALL data files
+# data/raw/*
+# data/processed/*
+
+# Option 2: Keep structure but ignore large files
+data/raw/*.csv
+data/raw/*.parquet
+data/raw/*.h5
+data/processed/*.csv
+data/processed/*.parquet
+data/processed/*.h5
+
+# But keep the .gitkeep files so folders aren't empty
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# ============================================
+# MACHINE LEARNING MODEL FILES
+# ============================================
+# These can be huge (100s of MB)
+*.pkl
+*.pickle
+*.h5
+*.model
+*.weights
+models/
+
+# ============================================
+# LOGS & OUTPUTS
+# ============================================
+*.log
+logs/
+*.out
+
+# ============================================
+# TESTING
+# ============================================
+.pytest_cache/
+.coverage
+htmlcov/

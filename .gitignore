@@ -106,3 +106,9 @@ logs/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# ============================================
+# PERSONAL NOTES & GUIDES
+# ============================================
+TRAIN_JOURNEY_GUIDE.md
+week-2-plan.md

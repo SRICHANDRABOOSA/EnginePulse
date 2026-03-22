@@ -64,21 +64,11 @@ Thumbs.db
 .directory
 
 # ============================================
-# DATA FILES (Adjust based on your needs)
+# DATA FILES
 # ============================================
-# Option 1: Ignore ALL data files
-# data/raw/*
-# data/processed/*
-
-# Option 2: Keep structure but ignore large files
-data/raw/*.csv
-data/raw/*.parquet
-data/raw/*.h5
-data/processed/*.csv
-data/processed/*.parquet
-data/processed/*.h5
-
-# But keep the .gitkeep files so folders aren't empty
+# Ignore all data files, keep folder structure via .gitkeep
+data/raw/*
+data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 

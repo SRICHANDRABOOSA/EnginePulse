@@ -1,18 +1,34 @@
 """
 Data Preprocessing Module
 
-This module contains functions for cleaning and preprocessing turbofan engine data.
+Cleans raw sensor data and prepares it for feature engineering.
 
-Author: Your Name
-Date: 2026-02-14
+What this module does:
+- Removes constant features (identified in notebook 01: data_exploration: EDA)
+- Creates the RUL target variable
+- Clips RUL at a cap (domain knowledge: healthy cycles above cap are interchangeable)
+- Splits data by engine (not random rows — avoids data leakage)
+- Drops NaN rows after feature creation
+
+Why separate from feature_engineering.py?
+- Preprocessing = DATA CLEANING (same regardless of model choice)
+- Feature engineering = SIGNAL CREATION (rolling features, anomaly scores — may change)
+- If you swap XGBoost for a neural network, preprocessing stays identical.
+  Only feature engineering might change.
+
+Pipeline position:
+  data_loader → [preprocessing] → feature_engineering → models → evaluation
 """
 
 import pandas as pd
 import numpy as np
-from sklearn.preprocessing import MinMaxScaler, StandardScaler
 
 
-# Constants identified from exploration
+# ============================================================
+# CONSTANTS - identified from EDA (notebook 01)
+# These 7 features have zero or near-zero variance across all engines.
+# They add noise without signal, so being dropped from now on.
+# ============================================================
 CONSTANT_FEATURES = [
     'op_setting_3',
     'sensor_1',
@@ -20,182 +36,170 @@ CONSTANT_FEATURES = [
     'sensor_10',
     'sensor_16',
     'sensor_18',
-    'sensor_19'
+    'sensor_19',
 ]
 
-SENSOR_COLUMNS = [f'sensor_{i}' for i in range(1, 22)]
+# Domain knowledge: engines behave similarly when RUL > 125.
+# Clipping focuses the model on the critical 0-125 window.
+# This was the single biggest RMSE improvement: 51.33 → 19.31
+RUL_CAP = 125
 
 
 def remove_constant_features(df, features_to_remove=CONSTANT_FEATURES):
     """
     Remove constant features that provide no predictive value.
 
-    Parameters:
-    -----------
+    Why: Features with zero variance (same value for every row) cannot
+    help a model distinguish between healthy and degrading engines.
+    Keeping them adds noise and slows training.
+
+    Parameters
+    ----------
     df : pd.DataFrame
-        Input dataframe
+        Raw dataframe with all 26 columns
     features_to_remove : list
-        List of feature names to remove
+        Column names to drop (default: 7 constant features from EDA)
 
-    Returns:
-    --------
+    Returns
+    -------
     pd.DataFrame
-        Dataframe with constant features removed
-
-    Example:
-    --------
-    >>> df_clean = remove_constant_features(df)
+        Dataframe with constant features removed (19 columns)
     """
-    # TODO: Implement
-    pass
+
+    df = df.drop(columns=CONSTANT_FEATURES)
+    print(f"Data Loaded: {df.shape}")
+    return df
 
 
 def create_rul_target(df):
     """
     Create Remaining Useful Life (RUL) target variable.
 
-    RUL = max(time_cycles) - current_time_cycle for each engine
+    Formula per engine: RUL = max(time_cycle) - current_time_cycle
+    - At the first cycle: RUL = max (engine has full life ahead)
+    - At the last cycle:  RUL = 0 (engine is about to fail)
 
-    Parameters:
-    -----------
+    Why groupby is critical: each engine has different total cycles.
+    Engine 1 might run 192 cycles, engine 2 might run 287.
+    Without groupby, you'd calculate RUL across ALL engines = wrong.
+
+    Parameters
+    ----------
     df : pd.DataFrame
-        Input dataframe with 'unit_number' and 'time_cycles'
+        Dataframe with 'unit_number' and 'time_cycle' columns
 
-    Returns:
-    --------
+    Returns
+    -------
     pd.DataFrame
-        Dataframe with added 'RUL' column
-
-    Example:
-    --------
-    >>> df = create_rul_target(df)
+        Same dataframe with added 'RUL' column
     """
-    # TODO: Implement
-    pass
+    df['RUL'] = df.groupby('unit_number')['time_cycle'].transform(lambda x: x.max() - x)
+    print((f"Data Loaded: {df.shape}"))
+    return df
 
 
-def normalize_sensors(df, method='minmax'):
+def clip_rul(df, cap=RUL_CAP):
     """
-    Normalize sensor values to same scale.
+    Cap RUL at a maximum value.
 
-    Parameters:
-    -----------
+    Why: An engine at RUL=300 and RUL=150 are both "healthy" — the model
+    wastes capacity distinguishing between them. Clipping tells the model:
+    "everything above 125 is just healthy, focus on the 0-125 danger zone."
+
+    This was the biggest single improvement in our project:
+    RMSE dropped from 51.33 → 19.31 (62% reduction).
+
+    Parameters
+    ----------
     df : pd.DataFrame
-        Input dataframe
-    method : str
-        'minmax' for MinMaxScaler or 'standard' for StandardScaler
+        Dataframe with 'RUL' column
+    cap : int
+        Maximum RUL value (default: 125)
 
-    Returns:
-    --------
+    Returns
+    -------
     pd.DataFrame
-        Dataframe with normalized sensor values
-    scaler : sklearn scaler object
-        Fitted scaler (to use on test data)
-
-    Example:
-    --------
-    >>> df_norm, scaler = normalize_sensors(df, method='minmax')
+        Dataframe with RUL clipped at cap
     """
-    # TODO: Implement
-    pass
+    df['RUL'] = df['RUL'].clip(upper=cap)
+    return df
+    
 
 
-def create_rolling_features(df, sensors, window_size=5):
+def split_by_engine(df, train_ratio=0.8):
     """
-    Create rolling window features to capture trends.
+    Split data into train/test sets by ENGINE, not by random rows.
 
-    Parameters:
-    -----------
+    Why not random split?
+    If you randomly split rows, some rows from engine 1 end up in train
+    and others in test. The model "sees" engine 1's pattern during training
+    and recognizes it during testing = data leakage = inflated accuracy.
+
+    By splitting entire engines, the model must generalize to engines
+    it has NEVER seen — which is the real-world scenario.
+
+    Parameters
+    ----------
     df : pd.DataFrame
-        Input dataframe
-    sensors : list
-        List of sensor column names to create rolling features for
-    window_size : int
-        Window size for rolling calculations
+        Dataframe with 'unit_number' column
+    train_ratio : float
+        Fraction of engines for training (default: 0.8 = 80 engines)
 
-    Returns:
-    --------
+    Returns
+    -------
+    df_train : pd.DataFrame
+        Training data (all rows from training engines)
+    df_test : pd.DataFrame
+        Test data (all rows from test engines)
+    """
+
+    engines = df['unit_number'].unique()
+    split_point = int(len(engines) * train_ratio)
+    train_engines = engines[:split_point]
+    test_engines = engines[split_point:]
+    #   - Filter with .isin() and use .copy() to avoid SettingWithCopyWarning
+
+    df_train = df[df['unit_number'].isin(train_engines)].copy()
+    df_test = df[df['unit_number'].isin(test_engines)].copy()
+    return df_train, df_test
+
+
+def drop_nan_rows(df):
+    """
+    Remove rows containing NaN values and report how many were dropped.
+
+    Why NaN rows exist: Rolling window features produce NaN for the first
+    (window_size - 1) rows per engine, because there aren't enough
+    previous values to compute the rolling statistic.
+
+    Parameters
+    ----------
+    df : pd.DataFrame
+
+    Returns
+    -------
     pd.DataFrame
-        Dataframe with added rolling features
-
-    Example:
-    --------
-    >>> df = create_rolling_features(df, ['sensor_11', 'sensor_12'], window_size=5)
+        Dataframe with NaN rows removed
     """
-    # TODO: Implement
-    pass
+    print(f"Before removing the NaN values, the shape of dataset is: {df.shape[0]}")
+    print(f"Total NaN vlaues are: {df.isnull().sum()}")
+    df = df.dropna()
+    print(f"After NaN vlaues are dropped, the shape is: {df.shape[0]}")
 
-
-def train_test_split_engines(df, test_size=0.2, random_state=42):
-    """
-    Split data into train and test sets by engine units.
-
-    Important: Don't split randomly! Each engine should be entirely in
-    train or test to avoid data leakage.
-
-    Parameters:
-    -----------
-    df : pd.DataFrame
-        Input dataframe with 'unit_number' column
-    test_size : float
-        Proportion of engines to include in test set
-    random_state : int
-        Random seed for reproducibility
-
-    Returns:
-    --------
-    train_df : pd.DataFrame
-        Training set
-    test_df : pd.DataFrame
-        Test set
-
-    Example:
-    --------
-    >>> train, test = train_test_split_engines(df, test_size=0.2)
-    """
-    # TODO: Implement
-    pass
-
-
-def preprocess_pipeline(df, fit_scaler=True, scaler=None):
-    """
-    Complete preprocessing pipeline.
-
-    Steps:
-    1. Remove constant features
-    2. Create RUL target
-    3. Normalize sensors
-    4. Create rolling features
-
-    Parameters:
-    -----------
-    df : pd.DataFrame
-        Raw input dataframe
-    fit_scaler : bool
-        If True, fit a new scaler. If False, use provided scaler
-    scaler : sklearn scaler or None
-        Pre-fitted scaler (for test data)
-
-    Returns:
-    --------
-    df_processed : pd.DataFrame
-        Fully processed dataframe
-    scaler : sklearn scaler
-        Fitted scaler (to use on test data)
-
-    Example:
-    --------
-    >>> # For training data
-    >>> train_processed, scaler = preprocess_pipeline(train_df, fit_scaler=True)
-    >>>
-    >>> # For test data (use same scaler)
-    >>> test_processed, _ = preprocess_pipeline(test_df, fit_scaler=False, scaler=scaler)
-    """
-    # TODO: Implement
-    pass
+    return df
 
 
 if __name__ == "__main__":
-    # Test the functions
+    # Quick test — run: python src/preprocessing.py
     print("Preprocessing module loaded successfully!")
-    print(f"Constant features to remove: {CONSTANT_FEATURES}")
+    print(f"Constant features to remove ({len(CONSTANT_FEATURES)}): {CONSTANT_FEATURES}")
+    print(f"RUL cap: {RUL_CAP}")
+
+    # Uncomment to test with actual data:
+    # from data_loader import load_dataset
+    # df = load_dataset('../data/raw/train_FD001.txt')
+    # df = remove_constant_features(df)
+    # df = create_rul_target(df)
+    # df = clip_rul(df)
+    # print(df.head())
+    # print(f"RUL range: {df['RUL'].min()} to {df['RUL'].max()}")

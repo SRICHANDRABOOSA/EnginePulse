@@ -53,13 +53,12 @@ def calculate_metrics(y_true, y_pred):
     dict
         {'rmse': float, 'mae': float, 'r2': float}
     """
-    # TODO: Implement
-    # Hints:
-    #   rmse = np.sqrt(mean_squared_error(y_true, y_pred))
-    #   mae = mean_absolute_error(y_true, y_pred)
-    #   r2 = r2_score(y_true, y_pred)
-    #   Return as dict: {'rmse': rmse, 'mae': mae, 'r2': r2}
-    pass
+    
+    rmse = np.sqrt(mean_squared_error(y_true, y_pred))
+    mae = mean_absolute_error(y_true, y_pred)
+    r2 = r2_score(y_true, y_pred)
+    return {'rmse': rmse, 'mae': mae, 'r2': r2}
+    
 
 
 def check_overfitting(model, X_train, y_train, X_test, y_test):
@@ -86,16 +85,15 @@ def check_overfitting(model, X_train, y_train, X_test, y_test):
     dict
         {'train_rmse': float, 'test_rmse': float, 'gap': float}
     """
-    # TODO: Implement
-    # Hints:
-    #   train_pred = model.predict(X_train)
-    #   test_pred = model.predict(X_test)
-    #   train_rmse = np.sqrt(mean_squared_error(y_train, train_pred))
-    #   test_rmse = np.sqrt(mean_squared_error(y_test, test_pred))
-    #   gap = test_rmse - train_rmse
-    #   Print all three values
-    #   Return as dict
-    pass
+   
+    train_pred = model.predict(X_train)
+    test_pred = model.predict(X_test)
+    train_rmse = np.sqrt(mean_squared_error(y_train, train_pred))
+    test_rmse = np.sqrt(mean_squared_error(y_test, test_pred))
+    gap = test_rmse - train_rmse
+    
+    return {'train_rmse': train_rmse, 'test_rmse': test_rmse, 'gap': gap}
+    
 
 
 def plot_predicted_vs_actual(y_true, y_pred, title='Predicted vs Actual RUL'):
@@ -113,19 +111,19 @@ def plot_predicted_vs_actual(y_true, y_pred, title='Predicted vs Actual RUL'):
     y_pred : array-like
     title : str
     """
-    # TODO: Implement
-    # Hints:
-    #   plt.figure(figsize=(8, 6))
-    #   plt.scatter(y_true, y_pred, alpha=0.3, s=10)
-    #   max_val = max(y_true.max(), y_pred.max())
-    #   plt.plot([0, max_val], [0, max_val], 'r--', label='Perfect prediction')
-    #   plt.xlabel('Actual RUL')
-    #   plt.ylabel('Predicted RUL')
-    #   plt.title(title)
-    #   plt.legend()
-    #   plt.tight_layout()
-    #   plt.show()
-    pass
+    
+    plt.figure(figsize=(8, 6))
+    plt.scatter(y_true, y_pred, alpha=0.3, s=10)
+    max_val = max(y_true.max(), y_pred.max())
+    plt.plot([0, max_val], [0, max_val], 'r--', label='Perfect prediction')
+    plt.xlabel('Actual RUL')
+    plt.ylabel('Predicted RUL')
+    plt.title(title)
+    plt.legend()
+    plt.tight_layout()
+    
+    plt.show()
+    
 
 
 def plot_feature_importance(model, feature_names, top_n=15):
@@ -143,17 +141,16 @@ def plot_feature_importance(model, feature_names, top_n=15):
     top_n : int
         Show only the top N features (default: 15)
     """
-    # TODO: Implement
-    # Hints:
-    #   importance = pd.Series(model.feature_importances_, index=feature_names)
-    #   importance = importance.sort_values(ascending=True).tail(top_n)
-    #   plt.figure(figsize=(10, 8))
-    #   importance.plot(kind='barh')
-    #   plt.title('Feature Importance')
-    #   plt.xlabel('Importance')
-    #   plt.tight_layout()
-    #   plt.show()
-    pass
+    
+    importance = pd.Series(model.feature_importances_, index=feature_names)
+    importance = importance.sort_values(ascending=True).tail(top_n)
+    plt.figure(figsize=(10, 8))
+    importance.plot(kind='barh')
+    plt.title('Feature Importance')
+    plt.xlabel('Importance')
+    plt.tight_layout()
+    plt.show()
+    
 
 
 def plot_shap_summary(model, X_test):
@@ -176,16 +173,15 @@ def plot_shap_summary(model, X_test):
     X_test : pd.DataFrame
         Test features
     """
-    # TODO: Implement
-    # Hints:
-    #   import shap
-    #   explainer = shap.TreeExplainer(model)
-    #   shap_values = explainer.shap_values(X_test)
-    #   plt.figure()
-    #   shap.summary_plot(shap_values, X_test, show=False)
-    #   plt.tight_layout()
-    #   plt.show()
-    pass
+   
+    import shap
+    explainer = shap.TreeExplainer(model)
+    shap_values = explainer.shap_values(X_test)
+    plt.figure()
+    shap.summary_plot(shap_values, X_test, show=False)
+    plt.tight_layout()
+    plt.show()
+    
 
 
 if __name__ == "__main__":

@@ -53,14 +53,12 @@ def train_baseline(X_train, y_train, model_type='rf'):
     -------
     model : fitted sklearn model
     """
-    # TODO: Implement
-    # Hints:
-    #   - if model_type == 'lr': model = LinearRegression()
-    #   - if model_type == 'rf': model = RandomForestRegressor(n_estimators=100, random_state=42)
-    #   - model.fit(X_train, y_train)
-    #   - Return model
-    pass
+    if model_type == 'lr': model = LinearRegression()
+    if model_type == 'rf': model = RandomForestRegressor(n_estimators=100, random_state=42)
+    model.fit(X_train, y_train)
 
+    return model
+    
 
 def train_xgboost_tuned(X_train, y_train, param_grid=None):
     """
@@ -92,30 +90,29 @@ def train_xgboost_tuned(X_train, y_train, param_grid=None):
     grid_search : GridSearchCV
         Full search results (access .best_params_, .best_score_, etc.)
     """
-    # TODO: Implement
-    # Hints:
-    #   if param_grid is None:
-    #       param_grid = {
-    #           'n_estimators': [100, 200, 300],
-    #           'max_depth': [3, 5, 7],
-    #           'learning_rate': [0.01, 0.1, 0.2],
-    #           'subsample': [0.8, 1.0],
-    #       }
-    #
-    #   grid_search = GridSearchCV(
-    #       estimator=XGBRegressor(random_state=42),
-    #       param_grid=param_grid,
-    #       scoring='neg_mean_squared_error',   # sklearn maximizes, so we negate
-    #       cv=3,
-    #       verbose=1,
-    #   )
-    #   grid_search.fit(X_train, y_train)
-    #
-    #   print(f"Best params: {grid_search.best_params_}")
-    #   print(f"Best CV RMSE: {np.sqrt(-grid_search.best_score_):.2f}")
-    #
-    #   Return grid_search.best_estimator_, grid_search
-    pass
+    
+    if param_grid is None:
+        param_grid = {
+            'n_estimators': [100, 200, 300],
+            'max_depth': [3, 5, 7],
+            'learning_rate': [0.01, 0.1, 0.2],
+            'subsample': [0.8, 1.0],
+        }
+
+    grid_search = GridSearchCV(
+        estimator=XGBRegressor(random_state=42),
+        param_grid=param_grid,
+        scoring='neg_mean_squared_error',
+        cv=3,
+        verbose=1,
+    )
+    grid_search.fit(X_train, y_train)
+    
+    print(f"Best params: {grid_search.best_params_}")
+    print(f"Best CV RMSE: {np.sqrt(-grid_search.best_score_):.2f}")
+    
+    return grid_search.best_estimator_, grid_search
+    
 
 
 def save_model(model, filepath):
@@ -132,9 +129,8 @@ def save_model(model, filepath):
     filepath : str
         Where to save (e.g., '../models/xgboost_rul_predictor.pkl')
     """
-    # TODO: Implement
-    # Hint: joblib.dump(model, filepath)
-    pass
+    
+    return joblib.dump(model, filepath)
 
 
 def load_model(filepath):
@@ -153,9 +149,8 @@ def load_model(filepath):
     -------
     model : trained model ready for .predict()
     """
-    # TODO: Implement
-    # Hint: return joblib.load(filepath)
-    pass
+    return joblib.load(filepath)
+    
 
 
 if __name__ == "__main__":

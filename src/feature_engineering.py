@@ -67,15 +67,14 @@ def create_rolling_features(df, sensors=TOP_SENSORS, window_size=5):
         Dataframe with new rolling columns added:
         e.g., sensor_11_roll_mean, sensor_11_roll_std
     """
-    # TODO: Implement
-    # Hints:
-    #   - Loop through sensors
-    #   - For each sensor, use groupby('unit_number')[sensor].transform(...)
-    #   - Create two columns per sensor:
-    #     f'{sensor}_roll_mean' → lambda x: x.rolling(window_size).mean()
-    #     f'{sensor}_roll_std'  → lambda x: x.rolling(window_size).std()
-    #   - Return df
-    pass
+    for sensor in sensors:
+        df[f'{sensor}_rolling_mean_{window_size}'] = df.groupby('unit_number')[sensor].transform(lambda x: x.rolling(window_size).mean())
+        df[f'{sensor}_rolling_std_{window_size}'] = df.groupby('unit_number')[sensor].transform(lambda x: x.rolling(window_size).std())
+        print(f"Added {sensor}_rolling_mean_{window_size} and {sensor}_rolling_std{window_size} columns to the dataset")
+    df.filter(like = 'rolling').head()
+
+    return df
+
 
 
 def create_anomaly_scores(df, sensor_cols, healthy_threshold=100):
@@ -112,14 +111,13 @@ def create_anomaly_scores(df, sensor_cols, healthy_threshold=100):
     IsolationForest
         Trained model (save for use on new data in production)
     """
-    # TODO: Implement
-    # Hints:
-    #   - df_healthy = df[df['RUL'] > healthy_threshold][sensor_cols]
-    #   - iso_forest = IsolationForest(contamination=0.05, random_state=42, n_estimators=100)
-    #   - iso_forest.fit(df_healthy)
-    #   - df['anomaly_score'] = iso_forest.decision_function(df[sensor_cols])
-    #   - Return df AND iso_forest (both needed)
-    pass
+    
+    sensor_cols = [col for col in df.columns if col.startswith('sensor_')]
+    df_healthy = df[df['RUL'] > healthy_threshold][sensor_cols]
+    iso_forest = IsolationForest(contamination=0.05, random_state=42, n_estimators=100)
+    iso_forest.fit(df_healthy)
+    df['anomaly_score'] = iso_forest.decision_function(df[sensor_cols])
+    return df, iso_forest
 
 
 def scale_features(df_train, df_test, feature_cols):
@@ -154,14 +152,14 @@ def scale_features(df_train, df_test, feature_cols):
     scaler : MinMaxScaler
         Fitted scaler (save for production use)
     """
-    # TODO: Implement
-    # Hints:
-    #   - scaler = MinMaxScaler()
-    #   - scaler.fit(df_train[feature_cols])
-    #   - df_train[feature_cols] = scaler.transform(df_train[feature_cols])
-    #   - df_test[feature_cols] = scaler.transform(df_test[feature_cols])
-    #   - Return df_train, df_test, scaler
-    pass
+
+    scaler = MinMaxScaler()
+    scaler.fit(df_train[feature_cols])
+    df_train[feature_cols] = scaler.transform(df_train[feature_cols])
+    df_test[feature_cols] = scaler.transform(df_test[feature_cols])
+
+    return df_train, df_test, scaler
+    
 
 
 def prepare_model_inputs(df_train, df_test, drop_cols=DROP_COLS):
@@ -182,13 +180,13 @@ def prepare_model_inputs(df_train, df_test, drop_cols=DROP_COLS):
     -------
     X_train, y_train, X_test, y_test : DataFrames/Series
     """
-    # TODO: Implement
-    # Hints:
-    #   - X_train = df_train.drop(columns=drop_cols)
-    #   - y_train = df_train['RUL']
-    #   - Same for test
-    #   - Return X_train, y_train, X_test, y_test
-    pass
+    
+    X_train = df_train.drop(columns=drop_cols)
+    y_train = df_train['RUL']
+    X_test = df_test.drop(columns=drop_cols)
+    y_test = df_test['RUL']
+    return X_train, y_train, X_test, y_test
+    
 
 
 if __name__ == "__main__":

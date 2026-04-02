@@ -25,6 +25,8 @@ Pipeline position:
 
 import numpy as np
 import joblib
+import mlflow
+import mlflow.sklearn
 from sklearn.linear_model import LinearRegression
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.model_selection import GridSearchCV
@@ -53,8 +55,12 @@ def train_baseline(X_train, y_train, model_type='rf'):
     -------
     model : fitted sklearn model
     """
-    if model_type == 'lr': model = LinearRegression()
-    if model_type == 'rf': model = RandomForestRegressor(n_estimators=100, random_state=42)
+    if model_type == 'lr':
+        model = LinearRegression()
+    elif model_type == 'rf':
+        model = RandomForestRegressor(n_estimators=100, random_state=42)
+    else:
+        raise ValueError(f"Unknown model_type '{model_type}'. Use 'lr' or 'rf'.")
     model.fit(X_train, y_train)
 
     return model
@@ -107,10 +113,18 @@ def train_xgboost_tuned(X_train, y_train, param_grid=None):
         verbose=1,
     )
     grid_search.fit(X_train, y_train)
-    
-    print(f"Best params: {grid_search.best_params_}")
-    print(f"Best CV RMSE: {np.sqrt(-grid_search.best_score_):.2f}")
-    
+
+    best_params = grid_search.best_params_
+    cv_rmse = np.sqrt(-grid_search.best_score_)
+
+    print(f"Best params: {best_params}")
+    print(f"Best CV RMSE: {cv_rmse:.2f}")
+
+    with mlflow.start_run(run_name="xgboost_tuned"):
+        mlflow.log_params(best_params)
+        mlflow.log_metric("cv_rmse", cv_rmse)
+        mlflow.sklearn.log_model(grid_search.best_estimator_, artifact_path="model")
+
     return grid_search.best_estimator_, grid_search
     
 
@@ -151,7 +165,6 @@ def load_model(filepath):
     """
     return joblib.load(filepath)
     
-
 
 if __name__ == "__main__":
     print("Models module loaded successfully!")

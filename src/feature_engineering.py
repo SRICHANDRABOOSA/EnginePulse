@@ -120,7 +120,7 @@ def create_anomaly_scores(df, sensor_cols, healthy_threshold=100):
     return df, iso_forest
 
 
-def scale_features(df_train, df_test, feature_cols):
+def scale_features(df_train, df_test, feature_cols=None):
     """
     Scale features to 0-1 range using MinMaxScaler.
 
@@ -152,6 +152,9 @@ def scale_features(df_train, df_test, feature_cols):
     scaler : MinMaxScaler
         Fitted scaler (save for production use)
     """
+
+    if feature_cols is None:
+        feature_cols = [col for col in df_train.columns if col.startswith('sensor_') or col == 'anomaly_score']
 
     scaler = MinMaxScaler()
     scaler.fit(df_train[feature_cols])

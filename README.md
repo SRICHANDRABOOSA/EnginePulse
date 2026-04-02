@@ -16,6 +16,8 @@ An end-to-end ML pipeline for predicting Remaining Useful Life (RUL) of turbofan
 | XGBoost (default) | 19.82 | 10.2 | Worse than RF without tuning |
 | **XGBoost (tuned)** | **18.83** | **2.0** | **Best accuracy AND best generalization** |
 
+![MLflow experiment comparison — generalization gap is the headline result](assets/mlflow_experiment_comparison.png)
+
 **Key findings:**
 - **Domain knowledge > algorithms > features.** RUL clipping (a domain insight) gave 62% RMSE reduction. Changing algorithms gave ~2%.
 - **XGBoost's real win is generalization.** RF memorized training data (gap 12.6). Tuned XGBoost generalizes consistently (gap 2.0) — far more trustworthy for production.
@@ -136,6 +138,7 @@ industrial-systems-monitoring/
 | Machine Learning | scikit-learn, XGBoost |
 | Anomaly Detection | Isolation Forest (sklearn) |
 | Explainability | SHAP |
+| Experiment Tracking | MLflow |
 | Visualization | Matplotlib |
 | Model Persistence | joblib |
 | Version Control | Git, GitHub |
@@ -164,10 +167,10 @@ jupyter notebook notebooks/
 
 ## Future Work
 
+- Streamlit dashboard for real-time engine health monitoring
+- FastAPI prediction endpoint for serving RUL predictions as a REST API
 - Extend to FD002-FD004 datasets (multiple operating conditions, multiple fault modes)
 - LSTM / neural network models for sequential pattern recognition
-- Streamlit dashboard for real-time engine health monitoring
-- Complete production pipeline in `src/` modules
 
 ---
 

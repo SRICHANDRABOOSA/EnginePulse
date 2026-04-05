@@ -1,6 +1,6 @@
 # Industrial Systems Monitoring & Predictive Analytics
 
-An end-to-end ML pipeline for predicting Remaining Useful Life (RUL) of turbofan jet engines using NASA's CMAPSS sensor dataset. From raw sensor data to a tuned XGBoost model with SHAP explainability.
+An end-to-end ML pipeline for predicting Remaining Useful Life (RUL) of turbofan jet engines using NASA's CMAPSS sensor dataset. From raw sensor data to a tuned XGBoost model with SHAP explainability, MLflow experiment tracking, and an interactive Streamlit monitoring dashboard.
 
 ---
 
@@ -78,6 +78,10 @@ industrial-systems-monitoring/
 │   ├── models.py                     # Train, tune, save/load models
 │   └── evaluation.py                 # Metrics, diagnostic plots, SHAP
 │
+├── dashboard/
+│   └── app.py                        # Streamlit monitoring dashboard (3 pages)
+│
+├── assets/                           # Screenshots for README
 ├── models/                           # Saved trained models (.pkl)
 ├── requirements.txt
 └── README.md
@@ -139,7 +143,8 @@ industrial-systems-monitoring/
 | Anomaly Detection | Isolation Forest (sklearn) |
 | Explainability | SHAP |
 | Experiment Tracking | MLflow |
-| Visualization | Matplotlib |
+| Dashboard | Streamlit + Plotly |
+| Visualization | Matplotlib, Plotly |
 | Model Persistence | joblib |
 | Version Control | Git, GitHub |
 
@@ -159,15 +164,17 @@ source venv/bin/activate  # Linux/Mac
 # Install dependencies
 pip install -r requirements.txt
 
-# Run notebooks in order (01 → 06)
+# Run notebooks in order (01 → 07)
 jupyter notebook notebooks/
+
+# Run the Streamlit dashboard
+streamlit run dashboard/app.py
 ```
 
 ---
 
 ## Future Work
 
-- Streamlit dashboard for real-time engine health monitoring
 - FastAPI prediction endpoint for serving RUL predictions as a REST API
 - Extend to FD002-FD004 datasets (multiple operating conditions, multiple fault modes)
 - LSTM / neural network models for sequential pattern recognition

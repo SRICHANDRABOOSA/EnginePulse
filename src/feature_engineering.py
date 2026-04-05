@@ -68,9 +68,9 @@ def create_rolling_features(df, sensors=TOP_SENSORS, window_size=5):
         e.g., sensor_11_roll_mean, sensor_11_roll_std
     """
     for sensor in sensors:
-        df[f'{sensor}_rolling_mean_{window_size}'] = df.groupby('unit_number')[sensor].transform(lambda x: x.rolling(window_size).mean())
-        df[f'{sensor}_rolling_std_{window_size}'] = df.groupby('unit_number')[sensor].transform(lambda x: x.rolling(window_size).std())
-        print(f"Added {sensor}_rolling_mean_{window_size} and {sensor}_rolling_std{window_size} columns to the dataset")
+        df[f'{sensor}_roll_mean'] = df.groupby('unit_number')[sensor].transform(lambda x: x.rolling(window_size).mean())
+        df[f'{sensor}_roll_std'] = df.groupby('unit_number')[sensor].transform(lambda x: x.rolling(window_size).std())
+        print(f"Added {sensor}_roll_mean and {sensor}_roll_std columns to the dataset")
     df.filter(like = 'rolling').head()
 
     return df

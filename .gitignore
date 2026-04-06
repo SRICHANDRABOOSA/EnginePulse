@@ -75,13 +75,12 @@ data/processed/*
 # ============================================
 # MACHINE LEARNING MODEL FILES
 # ============================================
-# These can be huge (100s of MB)
-*.pkl
-*.pickle
+# .pkl files in models/ are committed so Docker and clones work out of the box
+# *.pkl
+# *.pickle
 *.h5
 *.model
 *.weights
-models/
 
 # ============================================
 # LOGS & OUTPUTS
@@ -102,3 +101,10 @@ htmlcov/
 # ============================================
 TRAIN_JOURNEY_GUIDE.md
 week-2-plan.md
+
+# ============================================
+# MLflow
+# ============================================
+mlflow.db
+mlruns/
+*.db

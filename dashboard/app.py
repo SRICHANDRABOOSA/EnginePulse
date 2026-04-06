@@ -1,5 +1,5 @@
 import sys
-sys.path.append('../src')
+sys.path.append('src')   # adds src/ to path so data_loader, preprocessing etc. are importable
 
 import streamlit as st
 import pandas as pd
@@ -60,9 +60,9 @@ st.markdown("""
 # ── Cached data loading ────────────────────────────────────────────────────────
 @st.cache_data
 def load_all_data():
-    df_train = load_dataset('../data/raw/train_FD001.txt')
-    df_test  = load_dataset('../data/raw/test_FD001.txt')
-    df_rul   = load_rul_targets('../data/raw/RUL_FD001.txt')
+    df_train = load_dataset('data/raw/train_FD001.txt')
+    df_test  = load_dataset('data/raw/test_FD001.txt')
+    df_rul   = load_rul_targets('data/raw/RUL_FD001.txt')
     return df_train, df_test, df_rul
 
 
@@ -86,7 +86,7 @@ def build_test_features(df_train_raw, df_test_raw):
 
 @st.cache_resource
 def load_model():
-    return joblib.load('../models/xgboost_rul_predictor.pkl')
+    return joblib.load('models/xgboost_rul_predictor.pkl')
 
 
 # ── Boot ───────────────────────────────────────────────────────────────────────

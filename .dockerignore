@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+
+# Virtual environments — never copy these into Docker
+venv/
+.venv/
+env/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+notebooks/
+
+# MLflow runs — large, not needed in containers
+mlruns/
+
+# Git
+.git/
+.gitignore
+
+# Development files
+.env
+*.md
+
+# macOS
+.DS_Store

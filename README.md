@@ -1,6 +1,9 @@
 # Industrial Systems Monitoring & Predictive Analytics
 
-An end-to-end ML pipeline for predicting Remaining Useful Life (RUL) of turbofan jet engines using NASA's CMAPSS sensor dataset. From raw sensor data to a tuned XGBoost model with SHAP explainability, MLflow experiment tracking, and an interactive Streamlit monitoring dashboard.
+An end-to-end ML pipeline for predicting Remaining Useful Life (RUL) of turbofan jet engines using NASA's CMAPSS sensor dataset. From raw sensor data to a tuned XGBoost model with SHAP explainability, MLflow experiment tracking, an interactive Streamlit monitoring dashboard, and a FastAPI REST endpoint for real-time predictions.
+
+![Engine Health Dashboard](assets/dashboard_engine_health.png)
+![RUL Prediction Page](assets/dashboard_rul_prediction.png)
 
 ---
 
@@ -77,6 +80,9 @@ industrial-systems-monitoring/
 │   ├── feature_engineering.py        # Rolling features, anomaly scoring, scaling
 │   ├── models.py                     # Train, tune, save/load models
 │   └── evaluation.py                 # Metrics, diagnostic plots, SHAP
+│
+├── api/
+│   └── main.py                       # FastAPI REST endpoint — /predict, /health
 │
 ├── dashboard/
 │   └── app.py                        # Streamlit monitoring dashboard (3 pages)
@@ -169,13 +175,67 @@ jupyter notebook notebooks/
 
 # Run the Streamlit dashboard
 streamlit run dashboard/app.py
+
+# Run the FastAPI prediction endpoint
+uvicorn api.main:app --reload
+# Then open http://localhost:8000/docs for interactive API docs
 ```
+
+---
+
+## API Endpoint
+
+The FastAPI server exposes a REST endpoint for real-time RUL prediction.
+
+**Start the server:**
+```bash
+uvicorn api.main:app --reload
+```
+
+**Predict RUL for an engine (POST /predict):**
+```bash
+curl -X POST http://localhost:8000/predict \
+  -H "Content-Type: application/json" \
+  -d '{
+    "unit_number": 1,
+    "readings": [
+      {"time_cycle": 1, "op_setting_1": 0.0023, "op_setting_2": 0.0003,
+       "sensor_2": 643.02, "sensor_3": 1585.29, "sensor_4": 1398.21,
+       "sensor_6": 21.61, "sensor_7": 553.9, "sensor_8": 2388.04,
+       "sensor_9": 9050.17, "sensor_11": 47.2, "sensor_12": 521.72,
+       "sensor_13": 2388.03, "sensor_14": 8125.55, "sensor_15": 8.4052,
+       "sensor_17": 392, "sensor_20": 38.86, "sensor_21": 23.3735}
+    ]
+  }'
+```
+
+**Response:**
+```json
+{
+  "unit_number": 1,
+  "predicted_rul": 118.38,
+  "anomaly_score": 0.087,
+  "status": "healthy"
+}
+```
+
+Status labels: `healthy` (RUL > 50), `warning` (RUL 20-50), `critical` (RUL < 20).
+
+![FastAPI interactive docs](assets/fastapi_docs.png)
+
+---
+
+## Dashboard Screenshots
+
+| Engine Health + Anomaly Timeline | SHAP Explainability (Healthy) | SHAP Explainability (Critical) |
+|---|---|---|
+| ![Engine Health](assets/dashboard_engine_health.png) | ![SHAP Healthy](assets/dashboard_shap.png) | ![SHAP Critical](assets/dashboard_anomaly.png) |
 
 ---
 
 ## Future Work
 
-- FastAPI prediction endpoint for serving RUL predictions as a REST API
+- Automated diagnostic reports: when anomaly score drops, generate plain-English explanation using SHAP values
 - Extend to FD002-FD004 datasets (multiple operating conditions, multiple fault modes)
 - LSTM / neural network models for sequential pattern recognition
 
@@ -183,4 +243,4 @@ streamlit run dashboard/app.py
 
 ## License
 
-This project uses the [NASA CMAPSS dataset](https://data.nasa.gov/Aerospace/CMAPSS-Jet-Engine-Simulated-Data/ff5v-kuh6/about_data), publicly available for research and educational purposes.
+This project uses the [NASA CMAPSS dataset](https://data.nasa.gov/dataset/cmapss-jet-engine-simulated-data), publicly available for research and educational purposes.

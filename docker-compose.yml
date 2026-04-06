@@ -1,0 +1,47 @@
+# "services" lists every container this project needs.
+# Think of each service as one running application.
+services:
+
+  # ── Service 1: FastAPI ───────────────────────────────────────────────────────
+  api:
+    # build: tells Docker which Dockerfile to use for this service.
+    # context: "." means use the project root as the build context
+    #          (so COPY . . inside the Dockerfile gets all your files).
+    # dockerfile: which Dockerfile file to read.
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+
+    # ports: maps container port → your machine port.
+    # "8000:8000" means: your machine's port 8000 → container's port 8000.
+    # Format is always "HOST:CONTAINER".
+    ports:
+      - "8000:8000"
+
+    # volumes: mounts a folder from your machine into the container.
+    # This means changes to your local files appear inside the container instantly.
+    # Format: "local_path:container_path"
+    # ./models → /app/models means your saved .pkl files are available to the API.
+    volumes:
+      - ./models:/app/models
+      - ./src:/app/src
+      - ./data:/app/data
+
+  # ── Service 2: Streamlit Dashboard ───────────────────────────────────────────
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+
+    ports:
+      - "8501:8501"
+
+    volumes:
+      - ./models:/app/models
+      - ./src:/app/src
+      - ./data:/app/data
+
+    # depends_on: starts the API container before the dashboard.
+    # Streamlit talks to the API, so API must be up first.
+    depends_on:
+      - api

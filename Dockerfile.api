@@ -1,0 +1,40 @@
+# ── Stage 1: Base image ───────────────────────────────────────────────────────
+# FROM tells Docker: start with this pre-built image as your foundation.
+# python:3.11-slim is an official Python image from Docker Hub.
+# "slim" = minimal Linux (Debian) with Python pre-installed — no extras.
+# We use 3.11 not 3.13 because it has better library compatibility.
+FROM python:3.11-slim
+
+# ── Stage 2: Working directory ────────────────────────────────────────────────
+# WORKDIR sets the folder where all future commands run inside the container.
+# Think of it as: cd /app — but it also creates the folder if it doesn't exist.
+WORKDIR /app
+
+# ── Stage 3: Install dependencies ────────────────────────────────────────────
+# COPY <source on your machine> <destination inside container>
+# We copy requirements.txt first — before the rest of the code.
+# Why? Docker caches each step. If requirements.txt hasn't changed,
+# Docker skips the pip install step on the next build. Faster rebuilds.
+COPY requirements.txt .
+
+# RUN executes a shell command during the build (not at runtime).
+# --no-cache-dir: don't save pip's download cache — keeps the image smaller.
+RUN pip install --no-cache-dir -r requirements.txt
+
+# ── Stage 4: Copy source code ─────────────────────────────────────────────────
+# Now copy everything else. Done after pip install to use Docker's cache.
+# "." means: copy everything from current directory into /app inside container.
+COPY . .
+
+# ── Stage 5: Expose port ──────────────────────────────────────────────────────
+# EXPOSE tells Docker: this container listens on port 8000.
+# It's documentation — it doesn't actually open the port.
+# The actual port binding happens in docker-compose.yml.
+EXPOSE 8000
+
+# ── Stage 6: Start command ────────────────────────────────────────────────────
+# CMD is what runs when the container starts.
+# Equivalent to: uvicorn api.main:app --host 0.0.0.0 --port 8000
+# --host 0.0.0.0 means: accept connections from outside the container.
+# Without this, the API only accepts connections from inside the container itself.
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

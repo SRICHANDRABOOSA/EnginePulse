@@ -17,4 +17,5 @@ fastapi
 uvicorn
 streamlit
 mlflow
+fpdf2
 python-dotenv

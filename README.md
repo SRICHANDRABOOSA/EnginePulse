@@ -79,10 +79,11 @@ industrial-systems-monitoring/
 │   ├── preprocessing.py              # Clean, create RUL, clip, split by engine
 │   ├── feature_engineering.py        # Rolling features, anomaly scoring, scaling
 │   ├── models.py                     # Train, tune, save/load models
-│   └── evaluation.py                 # Metrics, diagnostic plots, SHAP
+│   ├── evaluation.py                 # Metrics, diagnostic plots, SHAP
+│   └── report_generator.py          # PDF diagnostic report (German DIN layout)
 │
 ├── api/
-│   └── main.py                       # FastAPI REST endpoint — /predict, /health
+│   └── main.py                       # FastAPI REST endpoint — /predict, /predict/report, /health
 │
 ├── dashboard/
 │   └── app.py                        # Streamlit monitoring dashboard (3 pages)
@@ -152,6 +153,8 @@ industrial-systems-monitoring/
 | Dashboard | Streamlit + Plotly |
 | Visualization | Matplotlib, Plotly |
 | Model Persistence | joblib |
+| Report Generation | fpdf2 (German DIN layout) |
+| Containerisation | Docker, docker-compose |
 | Version Control | Git, GitHub |
 
 ---
@@ -221,6 +224,16 @@ curl -X POST http://localhost:8000/predict \
 
 Status labels: `healthy` (RUL > 50), `warning` (RUL 20-50), `critical` (RUL < 20).
 
+**Download a PDF diagnostic report (POST /predict/report):**
+```bash
+curl -X POST http://localhost:8000/predict/report \
+  -H "Content-Type: application/json" \
+  -d @your_payload.json \
+  --output engine_report.pdf
+```
+
+Returns a PDF in German DIN business format with numbered sections, SHAP analysis table, status-coloured banner, and recommended action. Also available as a download button on the dashboard SHAP Explainability page.
+
 ![FastAPI interactive docs](assets/fastapi_docs.png)
 
 ---
@@ -235,7 +248,6 @@ Status labels: `healthy` (RUL > 50), `warning` (RUL 20-50), `critical` (RUL < 20
 
 ## Future Work
 
-- Automated diagnostic reports: when anomaly score drops, generate plain-English explanation using SHAP values
 - Extend to FD002-FD004 datasets (multiple operating conditions, multiple fault modes)
 - LSTM / neural network models for sequential pattern recognition
 

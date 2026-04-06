@@ -12,6 +12,7 @@ import plotly.graph_objects as go
 from data_loader import load_dataset, load_rul_targets
 from preprocessing import remove_constant_features, create_rul_target
 from feature_engineering import create_rolling_features, create_anomaly_scores, scale_features
+from report_generator import generate_report
 
 # ── Page config ────────────────────────────────────────────────────────────────
 st.set_page_config(
@@ -324,3 +325,33 @@ elif page == "SHAP Explainability":
         st.success(f"Biggest positive driver: **{top_pos[0]}**: this reading suggests the engine is in good condition.")
     if len(top_neg):
         st.error(f"Biggest negative driver: **{top_neg[0]}**: this reading is the main indicator of degradation.")
+
+    # ── PDF Diagnostic Report ─────────────────────────────────────────────────
+    st.divider()
+    st.subheader("Diagnostic Report")
+
+    # Map dashboard status label back to the key generate_report expects
+    if predicted_rul > 50:
+        report_status = "healthy"
+    elif predicted_rul > 20:
+        report_status = "warning"
+    else:
+        report_status = "critical"
+
+    anomaly_score_val = float(engine_test_processed['anomaly_score'].iloc[-1])
+
+    pdf_bytes = generate_report(
+        engine_id=int(selected_engine),
+        predicted_rul=predicted_rul,
+        actual_rul=actual_rul,
+        anomaly_score=anomaly_score_val,
+        shap_df=shap_df,
+        status=report_status,
+    )
+
+    st.download_button(
+        label="Download PDF Report",
+        data=pdf_bytes,
+        file_name=f"engine_{selected_engine}_diagnostic_report.pdf",
+        mime="application/pdf",
+    )

@@ -7,6 +7,7 @@ Endpoints:
     GET  /          — welcome message
     GET  /health    — server health check (standard production practice)
     POST /predict   — accepts sensor readings, returns predicted RUL
+    POST /predict/report — same as /predict but returns a PDF diagnostic report
 
 How to run:
     cd industrial-systems-monitoring
@@ -18,10 +19,12 @@ Then open http://localhost:8000/docs for interactive API documentation.
 import sys
 sys.path.append('.')  # so src/ modules are importable when running from project root
 
+import os
 import numpy as np
 import pandas as pd
 import joblib
 from fastapi import FastAPI
+from fastapi.responses import Response
 from pydantic import BaseModel
 from pydantic import field_validator
 from typing import List
@@ -29,6 +32,7 @@ from contextlib import asynccontextmanager
 
 from src.preprocessing import remove_constant_features
 from src.feature_engineering import create_rolling_features, create_anomaly_scores, scale_features
+from src.report_generator import generate_report
 
 
 # ── Pydantic models (input/output schema) ─────────────────────────────────────
@@ -135,52 +139,39 @@ def health():
     }
 
 
-@app.post("/predict", response_model=PredictionResponse)
-def predict(request: PredictionRequest):
-    """
-    Predict Remaining Useful Life from recent sensor readings.
+# ── Shared prediction logic ────────────────────────────────────────────────────
+# Both /predict and /predict/report need the same pipeline.
+# Extracting it here avoids copy-pasting the same 20 lines into two endpoints.
 
-    Accepts at least 10 rows of sensor data for one engine.
-    Runs the full feature engineering pipeline and returns predicted RUL.
+def _run_pipeline(request: PredictionRequest):
     """
-    # Convert the list of SensorRow objects into a DataFrame
+    Run the full feature engineering + prediction pipeline.
+    Returns (predicted_rul, anomaly_score, status, shap_df) or None if not enough rows.
+    """
+    import shap as shap_lib
+
     rows = [row.model_dump() for row in request.readings]
     df = pd.DataFrame(rows)
     df['unit_number'] = request.unit_number
 
-    # Run feature engineering (same pipeline as training)
     df = create_rolling_features(df)
-
-    # Drop NaN rows from rolling window
     df = df.dropna()
 
     if df.empty:
-        return PredictionResponse(
-            unit_number=request.unit_number,
-            predicted_rul=-1,
-            anomaly_score=0,
-            status="error: not enough rows (send at least 10)"
-        )
+        return None
 
-    # Compute anomaly score using the saved Isolation Forest
-    # Must include rolling feature columns — that is what iso_forest was trained on
     sensor_cols = [c for c in df.columns if c.startswith('sensor_')]
     df['anomaly_score'] = iso_forest.decision_function(df[sensor_cols])
 
-    # Scale only sensor + rolling columns (same columns the scaler was fit on during training)
-    # anomaly_score and op_setting columns go to the model unscaled
     scale_cols = [c for c in df.columns if c.startswith('sensor_')]
     df[scale_cols] = scaler.transform(df[scale_cols])
 
-    # All features the model was trained on (exclude unit_number and time_cycle only)
     feature_cols = [c for c in df.columns if c not in ['unit_number', 'time_cycle']]
-
-    # Predict on the last row (most recent reading)
     X = df[feature_cols].iloc[[-1]]
+
     predicted_rul = float(model.predict(X)[0])
     anomaly_score = float(df['anomaly_score'].iloc[-1])
 
-    # Determine status label
     if predicted_rul > 50:
         status = "healthy"
     elif predicted_rul > 20:
@@ -188,9 +179,78 @@ def predict(request: PredictionRequest):
     else:
         status = "critical"
 
+    # SHAP values for the report endpoint
+    explainer = shap_lib.TreeExplainer(model)
+    shap_values = explainer.shap_values(X)
+    shap_df = pd.DataFrame({
+        'Feature': feature_cols,
+        'SHAP Value': shap_values[0],
+    })
+
+    return predicted_rul, anomaly_score, status, shap_df
+
+
+# ── Endpoints ──────────────────────────────────────────────────────────────────
+
+@app.post("/predict", response_model=PredictionResponse)
+def predict(request: PredictionRequest):
+    """
+    Predict Remaining Useful Life from recent sensor readings.
+
+    Accepts at least 10 rows of sensor data for one engine.
+    Returns predicted RUL, anomaly score, and status label.
+    """
+    result = _run_pipeline(request)
+    if result is None:
+        return PredictionResponse(
+            unit_number=request.unit_number,
+            predicted_rul=-1,
+            anomaly_score=0,
+            status="error: not enough rows after rolling window — send at least 10"
+        )
+
+    predicted_rul, anomaly_score, status, _ = result  # shap_df not needed here
+
     return PredictionResponse(
         unit_number=request.unit_number,
         predicted_rul=round(predicted_rul, 2),
         anomaly_score=round(anomaly_score, 4),
         status=status,
+    )
+
+
+@app.post("/predict/report")
+def predict_report(request: PredictionRequest):
+    """
+    Same as /predict but returns a PDF diagnostic report instead of JSON.
+
+    Auto-generates the report for all status levels so you can always download it.
+    In a real system you might only generate for warning/critical, but for a demo
+    this lets you see the report for any engine.
+
+    Returns the PDF as a file download (Content-Disposition: attachment).
+    """
+    result = _run_pipeline(request)
+    if result is None:
+        return Response(
+            content="Not enough rows after rolling window — send at least 10",
+            status_code=422,
+        )
+
+    predicted_rul, anomaly_score, status, shap_df = result
+
+    pdf_bytes = generate_report(
+        engine_id=request.unit_number,
+        predicted_rul=predicted_rul,
+        actual_rul=-1,          # actual RUL not available via API (no answer key at runtime)
+        anomaly_score=anomaly_score,
+        shap_df=shap_df,
+        status=status,
+    )
+
+    filename = f"engine_{request.unit_number}_diagnostic_report.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
     )

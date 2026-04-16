@@ -14,6 +14,6 @@ EXPOSE 8501
 
 # CMD for Streamlit.
 # --server.address=0.0.0.0  → accept connections from outside the container.
-# --server.port=8501         → explicit port (good practice).
-# --server.headless=true     → disables the "open browser" popup (not useful in Docker).
+# --server.port=8501         → explicit port.
+# --server.headless=true     → disables the "open browser" popup (usually not useful in Docker).
 CMD ["streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]

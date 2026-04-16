@@ -18,9 +18,9 @@ Why three metrics instead of one?
   than guessing the mean, <0 = worse than guessing.
 
 Key insight from our project:
-- RMSE told us the accuracy story (53.5 → 18.8)
-- Overfitting gap told us the trust story (RF gap 12.6 vs XGBoost gap 2.0)
-- SHAP told us the WHY story (anomaly_score is #1 driver)
+- RMSE tells the accuracy story (53.5 → 18.8)
+- Overfitting gap tells the trust story (RF gap 12.6 vs XGBoost gap 2.0)
+- SHAP tells the WHY story (anomaly_score is #1 driver)
 All three matter. Metrics alone don't tell the full picture.
 
 Pipeline position:

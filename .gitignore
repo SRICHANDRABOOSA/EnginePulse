@@ -96,11 +96,12 @@ logs/
 .coverage
 htmlcov/
 
-# ============================================
-# PERSONAL NOTES & GUIDES
-# ============================================
 TRAIN_JOURNEY_GUIDE.md
 week-2-plan.md
+skills.md
+career-anchor.jsx
+P1_Predictive_Maintenance.md
+p1_finalization+p3_planning.md
 
 # ============================================
 # MLflow

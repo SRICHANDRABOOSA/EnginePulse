@@ -4,17 +4,11 @@ Data Preprocessing Module
 Cleans raw sensor data and prepares it for feature engineering.
 
 What this module does:
-- Removes constant features (identified in notebook 01: data_exploration: EDA)
+- Removes constant features (identified in notebook 01_data_exploration: EDA)
 - Creates the RUL target variable
 - Clips RUL at a cap (domain knowledge: healthy cycles above cap are interchangeable)
 - Splits data by engine (not random rows — avoids data leakage)
 - Drops NaN rows after feature creation
-
-Why separate from feature_engineering.py?
-- Preprocessing = DATA CLEANING (same regardless of model choice)
-- Feature engineering = SIGNAL CREATION (rolling features, anomaly scores — may change)
-- If you swap XGBoost for a neural network, preprocessing stays identical.
-  Only feature engineering might change.
 
 Pipeline position:
   data_loader → [preprocessing] → feature_engineering → models → evaluation
@@ -106,7 +100,7 @@ def clip_rul(df, cap=RUL_CAP):
     wastes capacity distinguishing between them. Clipping tells the model:
     "everything above 125 is just healthy, focus on the 0-125 danger zone."
 
-    This was the biggest single improvement in our project:
+    This was the biggest single improvement in this project:
     RMSE dropped from 51.33 → 19.31 (62% reduction).
 
     Parameters
@@ -157,7 +151,7 @@ def split_by_engine(df, train_ratio=0.8):
     split_point = int(len(engines) * train_ratio)
     train_engines = engines[:split_point]
     test_engines = engines[split_point:]
-    #   - Filter with .isin() and use .copy() to avoid SettingWithCopyWarning
+    # Filter with .isin() and use .copy() to avoid SettingWithCopyWarning
 
     df_train = df[df['unit_number'].isin(train_engines)].copy()
     df_test = df[df['unit_number'].isin(test_engines)].copy()
@@ -190,16 +184,9 @@ def drop_nan_rows(df):
 
 
 if __name__ == "__main__":
-    # Quick test — run: python src/preprocessing.py
+    # run: python src/preprocessing.py
     print("Preprocessing module loaded successfully!")
     print(f"Constant features to remove ({len(CONSTANT_FEATURES)}): {CONSTANT_FEATURES}")
     print(f"RUL cap: {RUL_CAP}")
 
-    # Uncomment to test with actual data:
-    # from data_loader import load_dataset
-    # df = load_dataset('../data/raw/train_FD001.txt')
-    # df = remove_constant_features(df)
-    # df = create_rul_target(df)
-    # df = clip_rul(df)
-    # print(df.head())
-    # print(f"RUL range: {df['RUL'].min()} to {df['RUL'].max()}")
+

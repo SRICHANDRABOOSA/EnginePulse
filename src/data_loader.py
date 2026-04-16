@@ -6,16 +6,13 @@ Loads raw NASA CMAPSS turbofan engine data and assigns meaningful column names.
 Why a separate module for loading?
 - Raw data has NO headers — column names must be assigned manually
 - The column naming pattern is reused across all 4 FD00x datasets
-- A single function ensures consistency — you never accidentally misspell
-  'sensor_11' as 'sensor11' in one notebook but not another
+- A single function ensures consistency — never accidentally misspell
 
 Pipeline position:
-  data_loader → preprocessing → feature_engineering → models → evaluation
+  [data_loader] → preprocessing → feature_engineering → models → evaluation
 """
 
 import pandas as pd
-
-
 # Column names for NASA CMAPSS dataset
 # Same structure across all FD001-FD004 files:
 #   2 identifiers + 3 operational settings + 21 sensors = 26 columns
@@ -26,7 +23,7 @@ COLUMN_NAMES = (
 )
 
 
-
+# -----Load Raw Data----------------------------------
 def load_dataset(filepath):
     """
     Load a raw CMAPSS dataset file and assign column names.
@@ -85,7 +82,7 @@ def load_rul_targets(filepath):
 
 
 if __name__ == "__main__":
-    # Quick test — run: python src/data_loader.py
+    # run: python src/data_loader.py
     print("Testing data_loader...")
     print(f"Column names ({len(COLUMN_NAMES)}): {COLUMN_NAMES[:5]}...")
 

@@ -40,7 +40,6 @@ def train_baseline(X_train, y_train, model_type='rf'):
     Why baselines matter:
     - You need a "scoreboard starting point" to measure improvements against
     - If XGBoost barely beats Linear Regression, your features might be the problem
-    - Interview gold: "My LR baseline was 53.5, final XGBoost was 18.8 — 65% improvement"
 
     Parameters
     ----------

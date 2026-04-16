@@ -143,7 +143,7 @@ def generate_report(
 
     # ── DIN metadata block ────────────────────────────────────────────────────
     # Two-column layout: left column = field labels, right = values
-    # This is the standard German Geschaftsbrief (business letter) metadata block
+    # This is the standard German Geschaftsbrief metadata block
 
     meta_left = [
         ("Document Ref.:", doc_ref),
@@ -287,7 +287,7 @@ def generate_report(
     pdf.set_font("Helvetica", "B", 10)
     pdf.set_text_color(40, 40, 40)
 
-    # Split action text into lines so we can draw each row as two cells side by side:
+    # Split action text into lines so each row can be draw as two cells side by side:
     # a narrow coloured strip (4mm) + the text cell. This avoids the accent line
     # overflow bug where line() spans two pages when text wraps to a new page.
     pdf.set_fill_color(*colour)
@@ -316,7 +316,7 @@ def _wrap_text(pdf: FPDF, text: str, width: float, font: str, style: str, size: 
     """
     Returns a list of lines that fit within `width` mm using the given font settings.
     fpdf's multi_cell handles wrapping internally but doesn't expose the lines.
-    We replicate it here by measuring word-by-word so we can draw each line manually.
+    It gets replicated here by measuring word-by-word so we can draw each line manually.
     """
     pdf.set_font(font, style, size)
     words = text.split()

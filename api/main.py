@@ -1,6 +1,6 @@
 """
 FastAPI Prediction Endpoint
-
+This is a detailed description of this API.
 Serves the trained XGBoost RUL model as a REST API.
 
 Endpoints:
@@ -10,15 +10,14 @@ Endpoints:
     POST /predict/report — same as /predict but returns a PDF diagnostic report
 
 How to run:
-    cd industrial-systems-monitoring
+    cd industrial-systems-monitoring or in the current working directory
     uvicorn api.main:app --reload
 
 Then open http://localhost:8000/docs for interactive API documentation.
 """
 
 import sys
-sys.path.append('.')  # so src/ modules are importable when running from project root
-
+sys.path.append('.')
 import os
 import numpy as np
 import pandas as pd
@@ -37,8 +36,8 @@ from src.report_generator import generate_report
 
 # ── Pydantic models (input/output schema) ─────────────────────────────────────
 # These define exactly what the API accepts and returns.
-# FastAPI uses them to validate requests automatically — if a field is missing
-# or the wrong type, FastAPI returns a 422 error before your code even runs.
+# FastAPI uses them to validate requests automatically: if a field is missing
+# or the wrong type, FastAPI returns a 422 error before code even runs.
 
 class SensorRow(BaseModel):
     """One row of sensor data — one time cycle for one engine."""
@@ -84,8 +83,6 @@ class PredictionResponse(BaseModel):
 
 # ── Model loading ──────────────────────────────────────────────────────────────
 # Models are loaded ONCE when the server starts — not on every request.
-# Loading from disk takes ~1 second. If you did it per request on a busy server,
-# it would be unusable. Load once, reuse forever.
 
 model = None
 scaler = None
@@ -100,7 +97,7 @@ async def lifespan(app: FastAPI):
     iso_forest = joblib.load('models/isolation_forest.pkl')
     print("Model, scaler, and isolation forest loaded successfully.")
     yield  # server runs here
-    # anything after yield runs on shutdown (cleanup if needed)
+    # anything after yield runs on shutdown
 
 
 # ── App ────────────────────────────────────────────────────────────────────────
@@ -141,7 +138,6 @@ def health():
 
 # ── Shared prediction logic ────────────────────────────────────────────────────
 # Both /predict and /predict/report need the same pipeline.
-# Extracting it here avoids copy-pasting the same 20 lines into two endpoints.
 
 def _run_pipeline(request: PredictionRequest):
     """

@@ -9,12 +9,7 @@ What this module does:
 - Feature scaling with MinMaxScaler (normalize all features to 0-1 range)
 - Prepares final X (features) and y (target) for model training
 
-Why separate from preprocessing.py?
-- Preprocessing is about DATA QUALITY (remove junk, fix structure)
-- Feature engineering is about SIGNAL CREATION (help the model see patterns)
-- You might experiment with different features while keeping the same preprocessing
-
-Key insight from our project:
+Key insight from this project:
 - SHAP analysis showed that engineered features (rolling means, anomaly score)
   became the top 4 most impactful features for XGBoost, while raw sensors
   dropped to near-zero importance. Feature engineering literally redefined
@@ -87,7 +82,7 @@ def create_anomaly_scores(df, sensor_cols, healthy_threshold=100):
     3. Score ALL rows — healthy rows get high scores, degrading rows get low scores
 
     Why train on healthy only?
-    If you train on all data, the model learns that degradation is "normal" too.
+    If one trains on all data, the model learns that degradation is "normal" too.
     By training only on healthy data, anything different from healthy = anomaly.
 
     Why decision_function instead of predict?
@@ -129,8 +124,8 @@ def scale_features(df_train, df_test, feature_cols=None):
     - transform() both train AND test — apply same scaling
     - NEVER fit on test — that's data leakage
 
-    Why? In production, you won't have test/future data when setting up
-    the scaler. You must use only what you've seen (training data).
+    Why? In production, there is no test/future data when setting up
+    the scaler. Hence, one must use only what you've seen (training data).
     Test values CAN go outside 0-1 — that's correct and actually useful
     (tells the model "this is unusual compared to training data").
 

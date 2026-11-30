@@ -16,7 +16,7 @@ from report_generator import generate_report
 
 # ── Page config ────────────────────────────────────────────────────────────────
 st.set_page_config(
-    page_title="Industrial Engine Monitor",
+    page_title="EnginePulse: Predictive Maintenance & Engine Health Monitoring",
     page_icon="🔧",
     layout="wide",
 )
@@ -96,7 +96,8 @@ df_train_processed, df_test_processed = build_test_features(df_train_raw, df_tes
 model = load_model()
 
 # ── Sidebar ────────────────────────────────────────────────────────────────────
-st.sidebar.markdown("## Engine Monitor")
+st.sidebar.markdown("## EnginePulse")
+st.sidebar.caption("Predictive Maintenance & Engine Health Monitoring")
 st.sidebar.markdown("<small>NASA CMAPSS FD001</small>", unsafe_allow_html=True)
 st.sidebar.markdown("---")
 

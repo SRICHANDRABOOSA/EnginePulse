@@ -102,7 +102,7 @@ async def lifespan(app: FastAPI):
 
 # ── App ────────────────────────────────────────────────────────────────────────
 app = FastAPI(
-    title="Industrial Engine RUL Predictor",
+    title="EnginePulse: Predictive Maintenance & Engine Health Monitoring",
     description="Predicts Remaining Useful Life of turbofan engines from sensor readings.",
     version="1.0.0",
     lifespan=lifespan,
@@ -115,7 +115,7 @@ app = FastAPI(
 def root():
     """Welcome message — confirms the API is reachable."""
     return {
-        "message": "Industrial Engine RUL Predictor",
+        "message": "EnginePulse: Predictive Maintenance & Engine Health Monitoring",
         "docs": "http://localhost:8000/docs",
     }
 

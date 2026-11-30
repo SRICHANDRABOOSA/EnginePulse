@@ -1,4 +1,4 @@
-# Industrial Systems Monitoring & Predictive Analytics
+# EnginePulse: Predictive Maintenance & Engine Health Monitoring
 
 An end-to-end ML pipeline for predicting Remaining Useful Life (RUL) of turbofan jet engines using NASA's CMAPSS sensor dataset. Raw sensor readings go in; a tuned XGBoost model with SHAP explainability, MLflow experiment tracking, an interactive Streamlit dashboard, a FastAPI REST endpoint, and an auto-generated PDF diagnostic report come out. The full system runs with one command via Docker.
 
